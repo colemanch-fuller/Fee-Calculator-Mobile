@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fee Calculator</title>
+<style>
+body { font-family: -apple-system, sans-serif; padding: 20px; background: #f5f5f3; }
+h2 { text-align: center; margin-bottom: 20px; font-size: 18px; }
+.card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #ddd; }
+input { width: 100%; font-size: 18px; padding: 12px; border: 2px solid #ddd; border-radius: 8px; -webkit-appearance: none; }
+input:focus { border-color: #185FA5; outline: none; }
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab { flex: 1; padding: 12px; font-size: 15px; border: 2px solid #ddd; border-radius: 10px; background: white; color: #666; cursor: pointer; text-align: center; -webkit-appearance: none; }
+.tab.on { background: #EBF4FF; color: #185FA5; border-color: #185FA5; }
+.row { display: flex; gap: 8px; margin-bottom: 8px; }
+.row input { flex: 1; font-size: 15px; padding: 10px; }
+.xbtn { width: 44px; height: 44px; font-size: 16px; border: 1px solid #ddd; border-radius: 8px; background: white; cursor: pointer; flex-shrink: 0; -webkit-appearance: none; }
+.addbtn { width: 100%; padding: 12px; margin-top: 8px; border: 1px dashed #bbb; border-radius: 8px; background: #fafafa; font-size: 15px; cursor: pointer; -webkit-appearance: none; }
+.box { background: #f5f5f3; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.lbl { font-size: 11px; color: #888; margin-bottom: 4px; text-transform: uppercase; }
+.big { font-size: 22px; font-weight: 700; }
+.blue { background: #EBF4FF; }
+.blue .lbl { color: #185FA5; }
+.blue .big { color: #185FA5; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 6px 8px; font-size: 10px; color: #888; border-bottom: 1px solid #eee; text-transform: uppercase; }
+td { padding: 7px 8px; border-bottom: 1px solid #f0f0f0; }
+.hon td { background: #EBF4FF; color: #185FA5; font-weight: 600; }
+.hoff td { color: #ccc; }
+.hsum td { font-weight: 700; background: #f5f5f3; border-top: 1px solid #ddd; }
+.scroll { overflow-x: auto; }
+.scroll table { min-width: 400px; }
+#msg { text-align: center; color: #aaa; padding: 20px; }
+.bar-bg { height: 8px; border-radius: 4px; background: #cce0f5; overflow: hidden; margin-top: 8px; }
+.bar { height: 100%; border-radius: 4px; background: #185FA5; }
+</style>
+</head>
+<body>
+<h2>Fuller &amp; Company Fee Calculator</h2>
+
+<div class="tabs">
+  <div class="tab on" id="t1">Total AUM</div>
+  <div class="tab" id="t2">By Account</div>
+</div>
+
+<div id="sec1" class="card">
+  <div style="font-size:13px;color:#666;margin-bottom:6px">Household AUM</div>
+  <input type="tel" id="totalInp" placeholder="Enter amount" />
+</div>
+
+<div id="sec2" class="card" style="display:none">
+  <div style="font-size:11px;color:#888;text-transform:uppercase;font-weight:600;margin-bottom:10px">Accounts</div>
+  <div id="arows"></div>
+  <div onclick="addRow()" class="addbtn">+ Add Account</div>
+  <div style="display:flex;justify-content:space-between;padding:10px;background:#f5f5f3;border-radius:8px;margin-top:10px">
+    <span style="color:#666">Total AUM</span>
+    <span style="font-weight:700" id="atotal">$0.00</span>
+  </div>
+</div>
+
+<div id="out" style="display:none">
+  <div class="grid3">
+    <div class="box"><div class="lbl">Annual Fee</div><div class="big" id="oAnn"></div></div>
+    <div class="box"><div class="lbl">Avg Quarterly</div><div class="big" id="oQ"></div></div>
+    <div class="box"><div class="lbl">Total AUM</div><div class="big" id="oAUM"></div></div>
+  </div>
+  <div class="box blue">
+    <div class="lbl">Blended Effective Rate</div>
+    <div class="big" id="oEff"></div>
+    <div class="bar-bg"><div class="bar" id="oBar" style="width:0%"></div></div>
+  </div>
+  <div id="acctOut" style="display:none">
+    <div class="card">
+      <div style="font-size:11px;color:#888;text-transform:uppercase;font-weight:600;margin-bottom:10px">Quarterly Cash by Account</div>
+      <div class="scroll"><table><thead><tr>
+        <th>Account</th><th>Value</th><th>Annual</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th>
+      </tr></thead><tbody id="atbody"></tbody></table></div>
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size:11px;color:#888;text-transform:uppercase;font-weight:600;margin-bottom:10px">Tier Breakdown</div>
+    <div class="scroll"><table><thead><tr>
+      <th>Tier</th><th>Bracket</th><th>Rate</th><th>In Tier</th><th>Fee</th><th>%</th>
+    </tr></thead><tbody id="tbody"></tbody></table></div>
+  </div>
+  <div class="card">
+    <div style="font-size:11px;color:#888;text-transform:uppercase;font-weight:600;margin-bottom:10px">Quarterly Billing</div>
+    <div class="grid2" id="qout"></div>
+  </div>
+</div>
+<div id="msg">Enter an AUM amount to calculate fees.</div>
+
+<script type="text/javascript">
+var T=[
+  {lim:1000000,    r:0.0105,n:'Tier 1',b:'First $1,000,000'},
+  {lim:1499999.99, r:0.0090,n:'Tier 2',b:'Next $1,499,999.99'},
+  {lim:1499999.99, r:0.0080,n:'Tier 3',b:'Next $1,499,999.99'},
+  {lim:1499999.99, r:0.0065,n:'Tier 4',b:'Next $1,499,999.99'},
+  {lim:1499999.99, r:0.0055,n:'Tier 5',b:'Next $1,499,999.99'},
+  {lim:999999999,  r:0.0050,n:'Tier 6',b:'Above $8,499,999.98'}
+];
+var Q=[{l:'Q1 (Jan-Mar)',d:90},{l:'Q2 (Apr-Jun)',d:91},{l:'Q3 (Jul-Sep)',d:92},{l:'Q4 (Oct-Dec)',d:92}];
+var mode=1;
+var accts=[{n:'Account 1',v:''}];
+
+function $(id){return document.getElementById(id);}
+
+function fmt(n){
+  var s=n.toFixed(2).split('.');
+  s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return '$'+s[0]+'.'+s[1];
+}
+
+function pn(v){
+  if(!v&&v!==0)return 0;
+  var x=parseFloat(String(v).replace(/[^0-9.]/g,''));
+  return isNaN(x)?0:x;
+}
+
+function tr(cells,cls){
+  var row=document.createElement('tr');
+  if(cls)row.className=cls;
+  for(var i=0;i<cells.length;i++){
+    var td=document.createElement('td');
+    td.textContent=cells[i];
+    row.appendChild(td);
+  }
+  return row;
+}
+
+function empty(id){
+  var n=$(id);
+  while(n.firstChild)n.removeChild(n.firstChild);
+}
+
+function switchTab(m){
+  mode=m;
+  $('t1').className='tab'+(m===1?' on':'');
+  $('t2').className='tab'+(m===2?' on':'');
+  $('sec1').style.display=m===1?'block':'none';
+  $('sec2').style.display=m===2?'block':'none';
+  go();
+}
+
+function addRow(){
+  accts.push({n:'Account '+(accts.length+1),v:''});
+  drawRows();
+}
+
+function delRow(i){
+  if(accts.length<=1)return;
+  accts.splice(i,1);
+  drawRows();
+  go();
+}
+
+function drawRows(){
+  empty('arows');
+  for(var i=0;i<accts.length;i++){
+    (function(idx){
+      var wrap=document.createElement('div');
+      wrap.className='row';
+      var ni=document.createElement('input');
+      ni.type='text';ni.placeholder='Name';ni.value=accts[idx].n;
+      ni.addEventListener('input',function(){accts[idx].n=this.value;});
+      var vi=document.createElement('input');
+      vi.type='tel';vi.placeholder='0';vi.value=accts[idx].v;
+      vi.addEventListener('input',function(){accts[idx].v=this.value;go();});
+      vi.addEventListener('change',function(){accts[idx].v=this.value;go();});
+      vi.addEventListener('blur',function(){accts[idx].v=this.value;go();});
+      var db=document.createElement('div');
+      db.className='xbtn';db.textContent='X';
+      db.addEventListener('click',function(){delRow(idx);});
+      wrap.appendChild(ni);wrap.appendChild(vi);wrap.appendChild(db);
+      $('arows').appendChild(wrap);
+    })(i);
+  }
+}
+
+function calcFee(aum){
+  var rem=aum,tot=0,rows=[];
+  for(var i=0;i<T.length;i++){
+    var t=T[i];
+    if(rem<=0){rows.push({n:t.n,b:t.b,r:t.r,it:0,f:0,on:false});continue;}
+    var it=Math.min(rem,t.lim);
+    var f=it*t.r;
+    tot+=f;
+    rows.push({n:t.n,b:t.b,r:t.r,it:it,f:f,on:true});
+    rem-=it;
+  }
+  return{tot:tot,rows:rows};
+}
+
+function go(){
+  var aum=0;
+  if(mode===1){
+    aum=pn($('totalInp').value);
+  }else{
+    for(var i=0;i<accts.length;i++)aum+=pn(accts[i].v);
+    $('atotal').textContent=fmt(aum);
+  }
+  if(aum<=0){
+    $('out').style.display='none';
+    $('msg').style.display='block';
+    return;
+  }
+  $('out').style.display='block';
+  $('msg').style.display='none';
+
+  var c=calcFee(aum);
+  var eff=c.tot/aum;
+
+  $('oAnn').textContent=fmt(c.tot);
+  $('oQ').textContent=fmt(c.tot/4);
+  $('oAUM').textContent=fmt(aum);
+  $('oEff').textContent=(eff*100).toFixed(4)+'%';
+  $('oBar').style.width=Math.min(100,(eff/0.0105)*100).toFixed(1)+'%';
+
+  empty('tbody');
+  for(var i=0;i<c.rows.length;i++){
+    var rw=c.rows[i];
+    $('tbody').appendChild(tr([
+      rw.n,rw.b,(rw.r*100).toFixed(2)+'%',
+      rw.on?fmt(rw.it):'-',
+      rw.on?fmt(rw.f):'-',
+      rw.on?(rw.f/c.tot*100).toFixed(1)+'%':'-'
+    ],rw.on?'hon':'hoff'));
+  }
+
+  empty('qout');
+  for(var i=0;i<Q.length;i++){
+    var qf=c.tot*Q[i].d/365;
+    var card=document.createElement('div');
+    card.className='box';
+    card.innerHTML='<div class="lbl">'+Q[i].l+'</div><div class="big">'+fmt(qf)+'</div><div style="font-size:11px;color:#aaa">'+Q[i].d+' days / 365</div>';
+    $('qout').appendChild(card);
+  }
+
+  if(mode===2){
+    $('acctOut').style.display='block';
+    var ppd=c.tot/aum;
+    empty('atbody');
+    for(var i=0;i<accts.length;i++){
+      var v=pn(accts[i].v);
+      if(v<=0)continue;
+      var af=v*ppd;
+      $('atbody').appendChild(tr([
+        accts[i].n||'-',fmt(v),fmt(af),
+        fmt(af*90/365),fmt(af*91/365),fmt(af*92/365),fmt(af*92/365)
+      ]));
+    }
+    $('atbody').appendChild(tr([
+      'Total',fmt(aum),fmt(c.tot),
+      fmt(c.tot*90/365),fmt(c.tot*91/365),fmt(c.tot*92/365),fmt(c.tot*92/365)
+    ],'hsum'));
+  }else{
+    $('acctOut').style.display='none';
+  }
+}
+
+$('t1').addEventListener('click',function(){switchTab(1);});
+$('t2').addEventListener('click',function(){switchTab(2);});
+$('totalInp').addEventListener('input',function(){go();});
+$('totalInp').addEventListener('change',function(){go();});
+$('totalInp').addEventListener('blur',function(){go();});
+
+drawRows();
+go();
+</script>
+</body>
+</html>
